@@ -1,0 +1,31 @@
+# Production: one app image (API + built client on one port) + MongoDB
+services:
+  mongo:
+    image: mongo:7
+    restart: always
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      target: prod
+    restart: always
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: mongodb://mongo:27017/${MONGO_DB:-mern_app}
+      CLIENT_ORIGIN: http://localhost:${APP_PORT:-8080}
+    ports:
+      - "${APP_PORT:-8080}:5000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo_data:

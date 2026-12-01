@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* Aceternity's dark: styles follow the "dark" class on <html>, not the system theme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Velox: Latin for "swift". The palette is a velodrome at night. */
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-ink: #061022;
+  --color-panel: #0c1a34;
+  --color-line: #2b4268;
+  --color-azure: #79c9f5;
+  --color-mist: #b7c9e0;
+  --color-flare: #ff7a68;
+  --color-gain: #5bdba6;
+}
+
+@utility display {
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+@utility wrap {
+  width: min(100% - 2rem, 77.5rem);
+  margin-inline: auto;
+}
+
+@utility section-title {
+  font-size: clamp(1.7rem, 1.2rem + 2vw, 2.75rem);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-padding-top: 6rem;
+    background: var(--color-ink);
+    color: white;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-azure);
+    outline-offset: 3px;
+  }
+
+  .on-azure :focus-visible {
+    outline-color: var(--color-ink);
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}

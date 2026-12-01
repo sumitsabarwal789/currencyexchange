@@ -1,0 +1,39 @@
+# Development: one app image (Express + Vite with hot reload) + MongoDB
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      target: dev
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      MONGO_URI: mongodb://mongo:27017/${MONGO_DB:-mern_app}
+      CLIENT_ORIGIN: http://localhost:${CLIENT_PORT:-5173}
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "${CLIENT_PORT:-5173}:5173"
+      - "${SERVER_PORT:-5000}:5000"
+    volumes:
+      - ./server:/app/server
+      - ./client:/app/client
+      - /app/node_modules
+      - /app/server/node_modules
+      - /app/client/node_modules
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo_data:

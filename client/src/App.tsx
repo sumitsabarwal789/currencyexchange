@@ -1,0 +1,39 @@
+import { MotionConfig } from "motion/react";
+import { useRef, useState } from "react";
+import { Faq } from "./components/Faq";
+import { Footer } from "./components/Footer";
+import { GetStarted } from "./components/GetStarted";
+import { Header } from "./components/Header";
+import { Hero } from "./components/Hero";
+import { Markets } from "./components/Markets";
+import { OrderTypes } from "./components/OrderTypes";
+import { Security } from "./components/Security";
+import { CASH } from "./data";
+import type { Pair } from "./types";
+
+export default function App() {
+  const [pair, setPair] = useState<Pair>({ from: CASH, to: "BTC" });
+  const amountRef = useRef<HTMLInputElement>(null);
+
+  const convertCoin = (symbol: string) => {
+    setPair({ from: CASH, to: symbol });
+    document.getElementById("convert")?.scrollIntoView({ block: "center" });
+    amountRef.current?.focus({ preventScroll: true });
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <a className="fixed top-3 left-3 z-50 -translate-y-24 rounded-lg bg-white px-4 py-3 text-ink focus:translate-y-0" href="#main">Skip to content</a>
+      <Header />
+      <main id="main" tabIndex={-1} className="outline-none">
+        <Hero pair={pair} onPairChange={setPair} amountRef={amountRef} />
+        <Markets onConvert={convertCoin} />
+        <OrderTypes />
+        <Security />
+        <GetStarted />
+        <Faq />
+      </main>
+      <Footer />
+    </MotionConfig>
+  );
+}
