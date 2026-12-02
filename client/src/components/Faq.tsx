@@ -2,7 +2,7 @@ const questions = [
   {
     question: "Are the prices on this page live?",
     answer:
-      "No. The prices, changes and charts are sample data, so don’t use them to make trading decisions.",
+      "Yes. Prices, 24-hour changes and charts come from CoinGecko and refresh about once a minute, so they can lag the market by a minute or two. The rupee rate is worked out from Bitcoin’s price in dollars and rupees.",
   },
   {
     question: "Why might my final price be different?",
@@ -12,7 +12,7 @@ const questions = [
   {
     question: "Do I have to buy a whole coin?",
     answer:
-      "No. Most cryptocurrencies can be split into small fractions. Enter an amount in the converter to see how much of a coin it would buy at the sample rate.",
+      "No. Most cryptocurrencies can be split into small fractions. Enter an amount in the converter to see how much of a coin it would buy at the current rate.",
   },
   {
     question: "Can I reverse a crypto transfer?",

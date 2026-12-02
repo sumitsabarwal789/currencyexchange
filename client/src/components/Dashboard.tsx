@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/auth";
-import { CASH, coins, formatChange, formatUsd } from "@/data";
+import { CASH, formatChange, formatUsd } from "@/data";
 import { cn } from "@/lib/utils";
+import { useUpdatedLabel } from "@/markets";
 import { linkClick, navigate } from "@/router";
 import type { Pair } from "@/types";
 import { Converter } from "./Converter";
 import { Logo } from "./Logo";
-import { Sparkline } from "./Markets";
+import { Sparkline, useMarketRows } from "./Markets";
+import { PriceChart } from "./PriceChart";
 import { Wallet } from "./Wallet";
 
 const card = "rounded-2xl border border-line bg-panel p-5 lg:p-6";
@@ -25,6 +27,9 @@ export function Dashboard() {
   const { user, loading, openAccount, requestSignOut } = useAuth();
   const [pair, setPair] = useState<Pair>({ from: CASH, to: "BTC" });
   const amountRef = useRef<HTMLInputElement>(null);
+  const [chartSymbol, setChartSymbol] = useState("BTC");
+  const { rows, status } = useMarketRows();
+  const updated = useUpdatedLabel();
 
   useEffect(() => {
     const previous = document.title;
@@ -53,6 +58,11 @@ export function Dashboard() {
     setPair({ from: CASH, to: symbol });
     document.getElementById("convert")?.scrollIntoView({ block: "center" });
     amountRef.current?.focus({ preventScroll: true });
+  };
+
+  const showChart = (symbol: string) => {
+    setChartSymbol(symbol);
+    document.getElementById("price-chart")?.scrollIntoView({ block: "start" });
   };
 
   const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, { dateStyle: "long" });
@@ -87,12 +97,15 @@ export function Dashboard() {
         <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="grid gap-6">
             <Wallet />
+            <div id="price-chart" className="scroll-mt-6">
+              <PriceChart symbol={chartSymbol} onSymbolChange={setChartSymbol} />
+            </div>
             <Converter pair={pair} onPairChange={setPair} amountRef={amountRef} showGetStarted={false} />
 
             <section aria-labelledby="watch-title" className={card}>
               <div className="mb-2 flex items-baseline justify-between gap-4">
                 <h2 id="watch-title" className="display text-2xl">Markets</h2>
-                <span className="text-[0.9375rem] text-mist">Sample prices</span>
+                <span className="text-right text-[0.9375rem] text-mist">{updated}</span>
               </div>
               <table className="w-full border-collapse text-left">
                 <thead>
@@ -105,8 +118,13 @@ export function Dashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {coins.map((coin) => {
-                    const trend = coin.change < 0 ? "text-flare" : "text-gain";
+                  {status && (
+                    <tr>
+                      <td colSpan={5} role="status" className="py-8 text-center text-mist">{status}</td>
+                    </tr>
+                  )}
+                  {rows.map((coin) => {
+                    const trend = coin.change24h < 0 ? "text-flare" : "text-gain";
                     return (
                       <tr key={coin.symbol} className="border-b border-line last:border-b-0">
                         <th scope="row" className={cell}>
@@ -115,15 +133,23 @@ export function Dashboard() {
                         </th>
                         <td className={cn(cell, "text-right font-semibold whitespace-nowrap tabular-nums")}>
                           {formatUsd(coin.price)}
-                          <span className={cn("block text-sm sm:hidden", trend)}>{formatChange(coin.change)}</span>
+                          <span className={cn("block text-sm sm:hidden", trend)}>{formatChange(coin.change24h)}</span>
                         </td>
                         <td className={cn(cell, "hidden text-right font-semibold tabular-nums sm:table-cell", trend)}>
-                          {formatChange(coin.change)}
+                          {formatChange(coin.change24h)}
                         </td>
                         <td className={cn(cell, "hidden xl:table-cell", trend)}>
-                          <Sparkline coin={coin} />
+                          <Sparkline values={coin.sparkline24h} />
                         </td>
-                        <td className={cn(cell, "text-right")}>
+                        <td className={cn(cell, "text-right whitespace-nowrap")}>
+                          <button
+                            type="button"
+                            aria-label={`Show ${coin.name} chart`}
+                            onClick={() => showChart(coin.symbol)}
+                            className="mr-2 min-h-11 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-line"
+                          >
+                            Chart
+                          </button>
                           <button
                             type="button"
                             aria-label={`Convert ${coin.name}`}
@@ -183,7 +209,7 @@ export function Dashboard() {
 
       <footer className="border-t border-line py-8">
         <p className="wrap text-[0.9375rem] text-mist">
-          Prices and rates shown are samples. Nothing here is financial advice. © {new Date().getFullYear()} Velox
+          Live prices and rates from CoinGecko. The wallet is a demo. Nothing here is financial advice. © {new Date().getFullYear()} Velox
         </p>
       </footer>
     </>

@@ -1,3 +1,5 @@
+import type { Coin } from "./types";
+
 export interface User {
   id: string;
   email: string;
@@ -61,6 +63,30 @@ export const walletApi = {
   /** `amount` is in dollars as typed, e.g. "25" or "25.50". */
   deposit: (amount: string) => request<WalletSummary>("/wallet/deposit", { amount }),
   withdraw: (amount: string) => request<WalletSummary>("/wallet/withdraw", { amount }),
+};
+
+export interface MarketsResponse {
+  coins: Coin[];
+  inrPerUsd: number;
+  fetchedAt: string;
+  stale: boolean;
+}
+
+export type ChartRange = "1d" | "7d" | "30d" | "1y";
+
+export interface ChartResponse {
+  symbol: string;
+  name: string;
+  range: ChartRange;
+  /** [unix ms, price in USD], oldest first. */
+  points: [number, number][];
+  stale: boolean;
+}
+
+export const marketsApi = {
+  get: () => request<MarketsResponse>("/markets"),
+  chart: (symbol: string, range: ChartRange) =>
+    request<ChartResponse>(`/markets/${encodeURIComponent(symbol)}/chart?range=${range}`),
 };
 
 export const authApi = {

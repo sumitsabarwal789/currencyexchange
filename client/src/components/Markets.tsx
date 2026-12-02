@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { coins, formatChange, formatUsd } from "@/data";
+import { formatChange, formatUsd } from "@/data";
 import { cn } from "@/lib/utils";
+import { useMarkets, useUpdatedLabel } from "@/markets";
 import type { Coin } from "@/types";
+import { PriceChart } from "./PriceChart";
 import { Segments } from "./Segments";
 
 const filterNames = ["All", "Rising", "Falling"] as const;
@@ -9,37 +11,54 @@ type Filter = (typeof filterNames)[number];
 
 const filters: Record<Filter, (coin: Coin) => boolean> = {
   All: () => true,
-  Rising: (coin) => coin.change > 0,
-  Falling: (coin) => coin.change < 0,
+  Rising: (coin) => coin.change24h > 0,
+  Falling: (coin) => coin.change24h < 0,
 };
 
 const cell = "px-1.5 py-3.5 first:pl-0 last:pr-0 sm:px-4";
 
-export function Sparkline({ coin }: { coin: Coin }) {
-  const last = coin.wiggle.length - 1;
-  const values = coin.wiggle.map((offset, i) => offset + (coin.change * i) / last);
+/** The last 24 hours of hourly prices, scaled to fill the box. */
+export function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const last = values.length - 1;
   const min = Math.min(...values);
   const range = Math.max(...values) - min || 1;
   const points = values.map((v, i) => `${(i / last) * 156 + 2},${38 - ((v - min) / range) * 34}`);
 
   return (
-    <svg viewBox="0 0 160 42" className="w-40 fill-none stroke-current stroke-[2.5]" aria-hidden="true">
+    <svg viewBox="0 0 160 42" className="w-40 fill-none stroke-current stroke-2" aria-hidden="true">
       <polyline points={points.join(" ")} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
+/** Live price rows, or a status row while loading / on error. Shared by the landing page and the dashboard. */
+export function useMarketRows(filter: (coin: Coin) => boolean = () => true) {
+  const { coins, loading, error } = useMarkets();
+  const status = loading ? "Loading live prices…" : coins.length === 0 ? error ?? "Live prices are unavailable right now." : null;
+  return { rows: coins.filter(filter), status };
+}
+
 export function Markets({ onConvert }: { onConvert: (symbol: string) => void }) {
   const [filter, setFilter] = useState<Filter>("All");
+  const [chartSymbol, setChartSymbol] = useState("BTC");
+  const { rows, status } = useMarketRows(filters[filter]);
+  const updated = useUpdatedLabel();
 
   return (
     <section id="markets" aria-labelledby="markets-title" className="py-16 lg:py-24">
       <div className="wrap">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <h2 id="markets-title" className="section-title">See what’s moving</h2>
-            <p className="mt-3 text-mist">Sample prices in US dollars, with sample 24-hour changes.</p>
-          </div>
+        <div className="mb-8">
+          <h2 id="markets-title" className="section-title">See what’s moving</h2>
+          <p className="mt-3 text-mist">
+            Live prices in US dollars from CoinGecko. <span className="whitespace-nowrap">{updated}</span>
+          </p>
+        </div>
+
+        <PriceChart symbol={chartSymbol} onSymbolChange={setChartSymbol} className="mb-12" />
+
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-6">
+          <h3 className="text-2xl font-bold">All coins</h3>
           <Segments label="Filter markets" options={filterNames} value={filter} onChange={setFilter} />
         </div>
 
@@ -54,37 +73,47 @@ export function Markets({ onConvert }: { onConvert: (symbol: string) => void }) 
             </tr>
           </thead>
           <tbody>
-            {coins.filter(filters[filter]).map((coin) => {
-              const trend = coin.change < 0 ? "text-flare" : "text-gain";
-              return (
-                <tr key={coin.symbol} className="border-b border-line transition-colors hover:bg-panel">
-                  <th scope="row" className={cell}>
-                    <span className="display block text-lg sm:inline-block sm:min-w-22">{coin.symbol}</span>{" "}
-                    <span className="font-medium text-mist">{coin.name}</span>
-                  </th>
-                  <td className={cn(cell, "text-right font-semibold whitespace-nowrap tabular-nums")}>
-                    {formatUsd(coin.price)}
-                    <span className={cn("block text-[0.9375rem] sm:hidden", trend)}>{formatChange(coin.change)}</span>
-                  </td>
-                  <td className={cn(cell, "hidden text-right font-semibold whitespace-nowrap tabular-nums sm:table-cell", trend)}>
-                    {formatChange(coin.change)}
-                  </td>
-                  <td className={cn(cell, "hidden lg:table-cell lg:pl-16", trend)}>
-                    <Sparkline coin={coin} />
-                  </td>
-                  <td className={cn(cell, "text-right")}>
-                    <button
-                      type="button"
-                      aria-label={`Convert ${coin.name}`}
-                      onClick={() => onConvert(coin.symbol)}
-                      className="min-h-11 rounded-lg border border-azure px-2.5 text-[0.9375rem] font-semibold text-azure transition-colors hover:bg-azure hover:text-ink sm:px-4"
-                    >
-                      Convert
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
+            {status ? (
+              <tr>
+                <td colSpan={5} role="status" className="py-10 text-center text-mist">{status}</td>
+              </tr>
+            ) : rows.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="py-10 text-center text-mist">No coins are {filter.toLowerCase()} right now.</td>
+              </tr>
+            ) : (
+              rows.map((coin) => {
+                const trend = coin.change24h < 0 ? "text-flare" : "text-gain";
+                return (
+                  <tr key={coin.symbol} className="border-b border-line transition-colors hover:bg-panel">
+                    <th scope="row" className={cell}>
+                      <span className="display block text-lg sm:inline-block sm:min-w-22">{coin.symbol}</span>{" "}
+                      <span className="font-medium text-mist">{coin.name}</span>
+                    </th>
+                    <td className={cn(cell, "text-right font-semibold whitespace-nowrap tabular-nums")}>
+                      {formatUsd(coin.price)}
+                      <span className={cn("block text-[0.9375rem] sm:hidden", trend)}>{formatChange(coin.change24h)}</span>
+                    </td>
+                    <td className={cn(cell, "hidden text-right font-semibold whitespace-nowrap tabular-nums sm:table-cell", trend)}>
+                      {formatChange(coin.change24h)}
+                    </td>
+                    <td className={cn(cell, "hidden lg:table-cell lg:pl-16", trend)}>
+                      <Sparkline values={coin.sparkline24h} />
+                    </td>
+                    <td className={cn(cell, "text-right")}>
+                      <button
+                        type="button"
+                        aria-label={`Convert ${coin.name}`}
+                        onClick={() => onConvert(coin.symbol)}
+                        className="min-h-11 rounded-lg border border-azure px-2.5 text-[0.9375rem] font-semibold text-azure transition-colors hover:bg-azure hover:text-ink sm:px-4"
+                      >
+                        Convert
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>

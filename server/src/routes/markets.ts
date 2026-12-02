@@ -1,0 +1,41 @@
+import { Router, type NextFunction, type Request, type Response } from "express";
+import { getChart, getMarkets, MarketUnavailableError, RANGES, type Range } from "../lib/market";
+
+const UNAVAILABLE = "Live prices are unavailable right now. Try again in a minute.";
+
+function handle(fn: (req: Request, res: Response) => Promise<unknown>) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    fn(req, res).catch((err) => {
+      if (err instanceof MarketUnavailableError) {
+        console.warn("Market data unavailable:", err.message);
+        return res.status(503).json({ error: UNAVAILABLE });
+      }
+      next(err);
+    });
+  };
+}
+
+export const marketsRouter = Router();
+
+/** Current prices, 24h change and 24h sparkline for every coin, plus the INR rate. */
+marketsRouter.get(
+  "/",
+  handle(async (_req, res) => {
+    res.set("Cache-Control", "public, max-age=30");
+    res.json(await getMarkets());
+  })
+);
+
+/** Price history for one coin: /api/markets/BTC/chart?range=7d (1d, 7d, 30d or 1y). */
+marketsRouter.get(
+  "/:symbol/chart",
+  handle(async (req, res) => {
+    const range = String(req.query.range ?? "1d") as Range;
+    if (!(range in RANGES)) return res.status(400).json({ error: "Choose a range of 1d, 7d, 30d or 1y." });
+
+    const chart = await getChart(req.params.symbol.toUpperCase(), range);
+    if (!chart) return res.status(404).json({ error: "We don’t list that coin." });
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(chart);
+  })
+);

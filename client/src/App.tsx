@@ -12,6 +12,7 @@ import { Markets } from "./components/Markets";
 import { OrderTypes } from "./components/OrderTypes";
 import { Security } from "./components/Security";
 import { CASH } from "./data";
+import { MarketsProvider } from "./markets";
 import { usePath } from "./router";
 import type { Pair } from "./types";
 
@@ -19,7 +20,9 @@ export default function App() {
   const path = usePath();
   return (
     <AuthProvider>
-      <MotionConfig reducedMotion="user">{path === "/dashboard" ? <Dashboard /> : <Landing />}</MotionConfig>
+      <MarketsProvider>
+        <MotionConfig reducedMotion="user">{path === "/dashboard" ? <Dashboard /> : <Landing />}</MotionConfig>
+      </MarketsProvider>
     </AuthProvider>
   );
 }

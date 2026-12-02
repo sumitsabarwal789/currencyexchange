@@ -1,12 +1,17 @@
+/** A coin's live market data, in US dollars (from /api/markets). */
 export interface Coin {
   symbol: string;
   name: string;
-  /** Price of one coin in USD. */
   price: number;
   /** Percentage change over the last 24 hours. */
-  change: number;
-  /** Deviation from a straight 24h trend, in percentage points. Starts and ends at 0. */
-  wiggle: number[];
+  change24h: number;
+  high24h: number | null;
+  low24h: number | null;
+  marketCap: number | null;
+  volume24h: number | null;
+  /** Hourly prices over the last 24 hours, oldest first. */
+  sparkline24h: number[];
+  lastUpdated: string;
 }
 
 export interface Pair {

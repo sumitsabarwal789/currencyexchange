@@ -1,6 +1,7 @@
 import { useState, type RefObject } from "react";
 import { GlowingEffect } from "@/components/ui/glowing-effect";
-import { assets, formatAmount, getStartedHref, isFiat, usdPrice } from "@/data";
+import { assets, formatAmount, getStartedHref, isFiat } from "@/data";
+import { useMarkets, useUpdatedLabel } from "@/markets";
 import type { Pair } from "@/types";
 
 interface Props {
@@ -24,9 +25,14 @@ function actionLabel({ from, to }: Pair) {
 
 export function Converter({ pair, onPairChange, amountRef, showGetStarted = true }: Props) {
   const [amount, setAmount] = useState("1000");
+  const { usdPrice } = useMarkets();
+  const updated = useUpdatedLabel();
   const { from, to } = pair;
-  const rate = usdPrice(from) / usdPrice(to);
-  const result = (Number(amount) || 0) * rate;
+  const fromUsd = usdPrice(from);
+  const toUsd = usdPrice(to);
+  // Null until live prices arrive (or if they can't be loaded).
+  const rate = fromUsd !== null && toUsd ? fromUsd / toUsd : null;
+  const result = rate === null ? null : (Number(amount) || 0) * rate;
 
   const flip = () => onPairChange({ from: to, to: from });
 
@@ -52,7 +58,7 @@ export function Converter({ pair, onPairChange, amountRef, showGetStarted = true
       </option>
     ));
   // 1 INR is a tiny fraction of a BTC, so show the rate from the side that gives a readable number.
-  const showInverse = rate > 0 && rate < 0.001;
+  const showInverse = rate !== null && rate > 0 && rate < 0.001;
 
   return (
     <div
@@ -66,7 +72,7 @@ export function Converter({ pair, onPairChange, amountRef, showGetStarted = true
       <div className="relative">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h2 id="convert-title" className="display text-2xl">Convert</h2>
-          <span className="text-[0.9375rem] text-mist">Sample rates</span>
+          <span className="text-right text-[0.9375rem] text-mist">{updated}</span>
         </div>
 
         <div className={fieldClass}>
@@ -111,7 +117,7 @@ export function Converter({ pair, onPairChange, amountRef, showGetStarted = true
           <label htmlFor="receive" className="text-[0.9375rem] text-mist">You get about</label>
           <div className={rowClass}>
             <output id="receive" htmlFor="amount" className={`${valueClass} block wrap-anywhere`}>
-              {formatAmount(result, to)}
+              {result === null ? "—" : formatAmount(result, to)}
             </output>
             <select
               aria-label="Currency you get"
@@ -125,9 +131,11 @@ export function Converter({ pair, onPairChange, amountRef, showGetStarted = true
         </div>
 
         <p className="my-4 text-[0.9375rem] wrap-anywhere text-mist">
-          {showInverse
-            ? `1 ${to} = ${formatAmount(1 / rate, from)} ${from}, before fees`
-            : `1 ${from} = ${formatAmount(rate, to)} ${to}, before fees`}
+          {rate === null
+            ? "Waiting for live rates…"
+            : showInverse
+              ? `1 ${to} = ${formatAmount(1 / rate, from)} ${from}, before fees`
+              : `1 ${from} = ${formatAmount(rate, to)} ${to}, before fees`}
         </p>
         {showGetStarted && (
           <a

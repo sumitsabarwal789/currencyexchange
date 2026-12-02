@@ -27,6 +27,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
     ports:
       - "${CLIENT_PORT:-5173}:5173"
       - "${SERVER_PORT:-5000}:5000"
