@@ -1,0 +1,53 @@
+export interface User {
+  id: string;
+  email: string;
+  createdAt: string;
+}
+
+export type OtpPurpose = "signup" | "login";
+
+/** A code has been emailed; the user must enter it to finish signing up or logging in. */
+export interface OtpChallenge {
+  email: string;
+  purpose: OtpPurpose;
+  expiresInSeconds: number;
+  resendInSeconds: number;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public code?: string,
+    public otp?: OtpChallenge
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      credentials: "same-origin",
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection and try again.", 0);
+  }
+  const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data.error ?? "Something went wrong. Try again.", res.status, data.code, data.otp);
+  return data as T;
+}
+
+export const authApi = {
+  me: () => request<{ user: User | null }>("/auth/me"),
+  signUp: (email: string, password: string) => request<{ otp: OtpChallenge }>("/auth/signup", { email, password }),
+  signIn: (email: string, password: string) => request<{ otp: OtpChallenge }>("/auth/login", { email, password }),
+  verifyOtp: (email: string, purpose: OtpPurpose, code: string) =>
+    request<{ user: User }>("/auth/verify-otp", { email, purpose, code }),
+  resendOtp: (email: string, purpose: OtpPurpose) => request<{ otp: OtpChallenge }>("/auth/resend-otp", { email, purpose }),
+  signOut: () => request<void>("/auth/logout", {}),
+};

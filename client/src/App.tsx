@@ -1,5 +1,7 @@
 import { MotionConfig } from "motion/react";
 import { useRef, useState } from "react";
+import { AuthProvider } from "./auth";
+import { Account } from "./components/Account";
 import { Faq } from "./components/Faq";
 import { Footer } from "./components/Footer";
 import { GetStarted } from "./components/GetStarted";
@@ -22,18 +24,21 @@ export default function App() {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <a className="fixed top-3 left-3 z-50 -translate-y-24 rounded-lg bg-white px-4 py-3 text-ink focus:translate-y-0" href="#main">Skip to content</a>
-      <Header />
-      <main id="main" tabIndex={-1} className="outline-none">
-        <Hero pair={pair} onPairChange={setPair} amountRef={amountRef} />
-        <Markets onConvert={convertCoin} />
-        <OrderTypes />
-        <Security />
-        <GetStarted />
-        <Faq />
-      </main>
-      <Footer />
-    </MotionConfig>
+    <AuthProvider>
+      <MotionConfig reducedMotion="user">
+        <a className="fixed top-3 left-3 z-50 -translate-y-24 rounded-lg bg-white px-4 py-3 text-ink focus:translate-y-0" href="#main">Skip to content</a>
+        <Header />
+        <main id="main" tabIndex={-1} className="outline-none">
+          <Hero pair={pair} onPairChange={setPair} amountRef={amountRef} />
+          <Markets onConvert={convertCoin} />
+          <OrderTypes />
+          <Security />
+          <GetStarted />
+          <Account />
+          <Faq />
+        </main>
+        <Footer />
+      </MotionConfig>
+    </AuthProvider>
   );
 }

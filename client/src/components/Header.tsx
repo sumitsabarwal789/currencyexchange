@@ -9,10 +9,12 @@ import {
   NavBody,
   NavItems,
 } from "@/components/ui/resizable-navbar";
-import { getStartedHref, navLinks } from "@/data";
+import { useAuth } from "@/auth";
+import { navLinks } from "@/data";
 import { Logo } from "./Logo";
 
 export function Header() {
+  const { user, openAccount, requestSignOut } = useAuth();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -32,9 +34,22 @@ export function Header() {
       <NavBody className="mt-2 px-5">
         <Logo />
         <NavItems items={navLinks} className="text-base" />
-        <NavbarButton href={getStartedHref} className="rounded-full bg-azure px-5 py-2.5 text-base text-ink hover:bg-white">
-          Get started
-        </NavbarButton>
+        <div className="relative z-20 flex items-center gap-2">
+          {user ? (
+            <NavbarButton as="button" type="button" onClick={() => requestSignOut()} variant="secondary" className="rounded-full px-4 py-2.5 text-base">
+              Log out
+            </NavbarButton>
+          ) : (
+            <>
+              <NavbarButton as="button" type="button" onClick={() => openAccount("signin")} variant="secondary" className="rounded-full px-3 py-2.5 text-base">
+                Log in
+              </NavbarButton>
+              <NavbarButton as="button" type="button" onClick={() => openAccount("signup")} className="rounded-full bg-azure px-4 py-2.5 text-base text-ink hover:bg-white">
+                Sign up
+              </NavbarButton>
+            </>
+          )}
+        </div>
       </NavBody>
 
       <MobileNav className={open ? "bg-ink" : undefined}>
@@ -51,13 +66,38 @@ export function Header() {
               {item.name}
             </a>
           ))}
-          <NavbarButton
-            href={getStartedHref}
-            onClick={close}
-            className="mt-3 w-full rounded-lg bg-azure py-3 text-base text-ink"
-          >
-            Get started
-          </NavbarButton>
+          {user ? (
+            <>
+              <p className="mt-3 w-full px-3 text-sm break-all text-mist">Signed in as {user.email}</p>
+              <NavbarButton
+                as="button"
+                type="button"
+                onClick={() => { close(); requestSignOut(); }}
+                className="mt-2 w-full rounded-lg border border-line bg-transparent py-3 text-base text-white"
+              >
+                Log out
+              </NavbarButton>
+            </>
+          ) : (
+            <>
+              <NavbarButton
+                as="button"
+                type="button"
+                onClick={() => { close(); openAccount("signin"); }}
+                className="mt-3 w-full rounded-lg border border-line bg-transparent py-3 text-base text-white"
+              >
+                Log in
+              </NavbarButton>
+              <NavbarButton
+                as="button"
+                type="button"
+                onClick={() => { close(); openAccount("signup"); }}
+                className="mt-2 w-full rounded-lg bg-azure py-3 text-base text-ink"
+              >
+                Sign up
+              </NavbarButton>
+            </>
+          )}
         </MobileNavMenu>
       </MobileNav>
     </Navbar>

@@ -1,4 +1,4 @@
-import { SIGN_UP_URL } from "@/data";
+import { useAuth } from "@/auth";
 
 const steps = [
   { name: "Create your account", text: "Sign up with your email and turn on two-factor sign-in." },
@@ -10,6 +10,7 @@ const buttonClass =
   "inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-ink px-6 font-bold text-white transition-colors hover:bg-line sm:w-auto";
 
 export function GetStarted() {
+  const { user, openAccount } = useAuth();
   return (
     <section
       id="get-started"
@@ -27,15 +28,15 @@ export function GetStarted() {
             </li>
           ))}
         </ol>
-        {SIGN_UP_URL ? (
-          <a href={SIGN_UP_URL} className={buttonClass}>Create account</a>
-        ) : (
+        {user ? (
           <div className="flex flex-wrap items-center justify-between gap-5">
-            <p className="text-lg font-medium">
-              Sign-up isn’t open yet. You can still explore the converter with sample rates.
-            </p>
+            <p className="text-lg font-medium">You’re signed in as {user.email}.</p>
             <a href="#convert" className={buttonClass}>Try the converter</a>
           </div>
+        ) : (
+          <button type="button" onClick={() => openAccount("signup")} className={buttonClass}>
+            Create account
+          </button>
         )}
       </div>
     </section>
