@@ -6,6 +6,8 @@ const userSchema = new Schema(
     // The unique index guarantees one account per email, even under simultaneous sign-ups.
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
+    // Wallet balance in US cents. Whole numbers avoid floating-point rounding errors with money.
+    balanceCents: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
 );

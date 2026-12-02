@@ -42,6 +42,27 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 
+export interface WalletTransaction {
+  id: string;
+  type: "deposit" | "withdrawal";
+  amountCents: number;
+  balanceAfterCents: number;
+  createdAt: string;
+}
+
+export interface WalletSummary {
+  balanceCents: number;
+  /** Newest first, up to 10. */
+  transactions: WalletTransaction[];
+}
+
+export const walletApi = {
+  get: () => request<WalletSummary>("/wallet"),
+  /** `amount` is in dollars as typed, e.g. "25" or "25.50". */
+  deposit: (amount: string) => request<WalletSummary>("/wallet/deposit", { amount }),
+  withdraw: (amount: string) => request<WalletSummary>("/wallet/withdraw", { amount }),
+};
+
 export const authApi = {
   me: () => request<{ user: User | null }>("/auth/me"),
   signUp: (email: string, password: string) => request<{ otp: OtpChallenge }>("/auth/signup", { email, password }),

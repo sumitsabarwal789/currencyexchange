@@ -1,6 +1,6 @@
 import { useState, type RefObject } from "react";
 import { GlowingEffect } from "@/components/ui/glowing-effect";
-import { assets, CASH, formatAmount, getStartedHref, usdPrice } from "@/data";
+import { assets, formatAmount, getStartedHref, isFiat, usdPrice } from "@/data";
 import type { Pair } from "@/types";
 
 interface Props {
@@ -17,8 +17,8 @@ const valueClass = "min-h-11 w-full min-w-0 py-1.5 text-xl leading-8 font-semibo
 const selectClass = "h-11 rounded-lg border border-line bg-panel px-2 font-bold";
 
 function actionLabel({ from, to }: Pair) {
-  if (from === CASH) return `Get started with ${to}`;
-  if (to === CASH) return `Get started with ${from}`;
+  if (isFiat(from) && !isFiat(to)) return `Get started with ${to}`;
+  if (isFiat(to) && !isFiat(from)) return `Get started with ${from}`;
   return `Get started with ${from} to ${to}`;
 }
 
@@ -30,11 +30,29 @@ export function Converter({ pair, onPairChange, amountRef, showGetStarted = true
 
   const flip = () => onPairChange({ from: to, to: from });
 
-  // Choosing the asset already on the other side flips the pair.
-  const changeFrom = (next: string) => (next === to ? flip() : onPairChange({ from: next, to }));
-  const changeTo = (next: string) => (next === from ? flip() : onPairChange({ from, to: next }));
+  // Cash-to-cash (e.g. INR ⇄ USD) isn't offered: every pair must include a coin.
+  const blocked = (symbol: string, other: string) => symbol !== other && isFiat(symbol) && isFiat(other);
 
-  const options = assets.map((symbol) => <option key={symbol}>{symbol}</option>);
+  // Choosing the asset already on the other side flips the pair.
+  const changeFrom = (next: string) => {
+    if (next === to) flip();
+    else if (!blocked(next, to)) onPairChange({ from: next, to });
+  };
+  const changeTo = (next: string) => {
+    if (next === from) flip();
+    else if (!blocked(next, from)) onPairChange({ from, to: next });
+  };
+
+  /** Options for one dropdown, with cash currencies greyed out when the other side is already cash. */
+  const optionsAgainst = (other: string) =>
+    assets.map((symbol) => (
+      <option key={symbol} disabled={blocked(symbol, other)}>
+        {symbol}
+        {blocked(symbol, other) ? ` (not available with ${other})` : ""}
+      </option>
+    ));
+  // 1 INR is a tiny fraction of a BTC, so show the rate from the side that gives a readable number.
+  const showInverse = rate > 0 && rate < 0.001;
 
   return (
     <div
@@ -73,7 +91,7 @@ export function Converter({ pair, onPairChange, amountRef, showGetStarted = true
               onChange={(event) => changeFrom(event.target.value)}
               className={selectClass}
             >
-              {options}
+              {optionsAgainst(to)}
             </select>
           </div>
         </div>
@@ -101,13 +119,15 @@ export function Converter({ pair, onPairChange, amountRef, showGetStarted = true
               onChange={(event) => changeTo(event.target.value)}
               className={selectClass}
             >
-              {options}
+              {optionsAgainst(from)}
             </select>
           </div>
         </div>
 
         <p className="my-4 text-[0.9375rem] wrap-anywhere text-mist">
-          1 {from} = {formatAmount(rate, to)} {to}, before fees
+          {showInverse
+            ? `1 ${to} = ${formatAmount(1 / rate, from)} ${from}, before fees`
+            : `1 ${from} = ${formatAmount(rate, to)} ${to}, before fees`}
         </p>
         {showGetStarted && (
           <a

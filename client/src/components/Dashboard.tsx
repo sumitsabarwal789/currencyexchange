@@ -7,6 +7,7 @@ import type { Pair } from "@/types";
 import { Converter } from "./Converter";
 import { Logo } from "./Logo";
 import { Sparkline } from "./Markets";
+import { Wallet } from "./Wallet";
 
 const card = "rounded-2xl border border-line bg-panel p-5 lg:p-6";
 const cell = "px-2 py-3 first:pl-0 last:pr-0";
@@ -85,6 +86,7 @@ export function Dashboard() {
 
         <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="grid gap-6">
+            <Wallet />
             <Converter pair={pair} onPairChange={setPair} amountRef={amountRef} showGetStarted={false} />
 
             <section aria-labelledby="watch-title" className={card}>

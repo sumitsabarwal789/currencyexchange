@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import { errorHandler } from "./middleware/errorHandler";
 import { authRouter } from "./routes/auth";
+import { walletRouter } from "./routes/wallet";
 
 export function createApp() {
   const app = express();
@@ -12,6 +13,7 @@ export function createApp() {
   });
 
   app.use("/api/auth", authRouter);
+  app.use("/api/wallet", walletRouter);
 
   // In production the same container serves the built React app.
   if (process.env.NODE_ENV === "production") {

@@ -25,18 +25,32 @@ export const coins: Coin[] = [
 ];
 
 export const CASH = "USD";
-export const assets = [CASH, ...coins.map((coin) => coin.symbol)];
+
+/**
+ * Cash (fiat) currencies the converter accepts, with the value of one unit in US dollars.
+ * Sample rate: 1 USD = 85 INR. Replace with a live FX feed before launch.
+ */
+export const fiats: Record<string, { name: string; usd: number; locale: string }> = {
+  USD: { name: "US dollar", usd: 1, locale: "en-US" },
+  INR: { name: "Indian rupee", usd: 1 / 85, locale: "en-IN" },
+};
+
+export const isFiat = (symbol: string) => symbol in fiats;
+
+export const assets = [...Object.keys(fiats), ...coins.map((coin) => coin.symbol)];
 
 export function usdPrice(symbol: string): number {
-  return symbol === CASH ? 1 : coins.find((coin) => coin.symbol === symbol)?.price ?? 0;
+  return fiats[symbol]?.usd ?? coins.find((coin) => coin.symbol === symbol)?.price ?? 0;
 }
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 export const formatUsd = (value: number) => usd.format(value);
 
 export function formatAmount(value: number, symbol: string): string {
-  if (symbol === CASH) {
-    return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fiat = fiats[symbol];
+  if (fiat) {
+    // Each currency in its own grouping, e.g. INR as 8,19,400.00 (lakh) and USD as 819,400.00.
+    return value.toLocaleString(fiat.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   if (value > 0 && value < 0.00000001) return "<0.00000001";
   return value.toLocaleString("en-US", { maximumFractionDigits: value < 1 ? 8 : 6 });
