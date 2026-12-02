@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, type OtpChallenge } from "@/api";
 import { useAuth, type AuthMode } from "@/auth";
 import { cn } from "@/lib/utils";
-import { linkClick } from "@/router";
 import { OtpStep } from "./OtpStep";
 
 const copy: Record<AuthMode, { title: string; intro: string; submit: string; pending: string }> = {
@@ -75,38 +74,23 @@ export function Account() {
 
   const text = copy[mode];
 
+  // Signed-in users manage their account from the dashboard, so this section is only for logging in or signing up.
+  if (user) return null;
+
   return (
     <section id="account" aria-labelledby="account-title" className="border-t border-line py-16 lg:py-24">
       <div className="wrap grid gap-10 lg:grid-cols-[1fr_minmax(0,28rem)] lg:items-start">
         <div>
-          <h2 id="account-title" className="section-title">
-            {user ? "You’re signed in" : "Log in or sign up"}
-          </h2>
+          <h2 id="account-title" className="section-title">Log in or sign up</h2>
           <p className="mt-4 max-w-lg text-lg text-mist">
-            {user
-              ? "Your session stays active on this device for 30 days, or until you log out."
-              : "Sign up once with your email, then log in whenever you want. Each email can only be used for one account, and we email you a one-time code to confirm it’s you."}
+            Sign up once with your email, then log in whenever you want. Each email can only be used for one account,
+            and we email you a one-time code to confirm it’s you.
           </p>
         </div>
 
         <div className="rounded-2xl border border-line bg-panel p-6 sm:p-8">
           {loading ? (
             <p className="text-mist" role="status">Checking your session…</p>
-          ) : user ? (
-            <div>
-              <p className="text-mist">Signed in as</p>
-              <p className="mt-1 text-xl font-bold break-all">{user.email}</p>
-              <p className="mt-2 text-sm text-mist">
-                Member since {new Date(user.createdAt).toLocaleDateString(undefined, { dateStyle: "long" })}
-              </p>
-              <a
-                href="/dashboard"
-                onClick={linkClick}
-                className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xl bg-azure px-6 font-bold text-ink transition-colors hover:bg-white"
-              >
-                Go to your dashboard
-              </a>
-            </div>
           ) : activeChallenge ? (
             <OtpStep
               challenge={activeChallenge}
