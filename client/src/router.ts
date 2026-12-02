@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type MouseEvent } from "react";
 
-/** A minimal path router: the app only has "/" (landing) and "/dashboard". */
+/** A minimal path router: "/" (landing), "/dashboard", "/coins" and "/coins/:id" (see App.tsx). */
 const NAV_EVENT = "app:navigate";
 
 function subscribe(onChange: () => void) {

@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, type MouseEvent } from "react";
 import { ApiError, marketsApi, type AllCoinsResponse, type ListedCoin } from "@/api";
 import { formatChange, formatUsd, formatUsdCompact } from "@/data";
 import { cn } from "@/lib/utils";
+import { linkClick, navigate } from "@/router";
 import { Sparkline } from "./Markets";
 import { Segments } from "./Segments";
 import { SiteHeader } from "./SiteHeader";
@@ -23,6 +24,18 @@ const cell = "px-2 py-3 first:pl-0 last:pr-0 sm:px-3";
 const trendClass = (v: number | null) => (v === null ? "text-mist" : v < 0 ? "text-flare" : "text-gain");
 const change = (v: number | null) => (v === null ? "—" : formatChange(v));
 const compact = (v: number | null) => (v === null ? "—" : formatUsdCompact(v));
+
+const coinHref = (id: string) => `/coins/${encodeURIComponent(id)}`;
+
+/** A click anywhere on a row opens that coin; Ctrl/Cmd-click or middle-click opens it in a new tab. */
+function openCoin(event: MouseEvent<HTMLTableRowElement>, id: string) {
+  // The coin link handles its own clicks; don't navigate twice.
+  if ((event.target as HTMLElement).closest("a")) return;
+  // Leave text selection alone, so people can still copy a price.
+  if (window.getSelection()?.toString()) return;
+  if (event.metaKey || event.ctrlKey || event.button === 1) window.open(coinHref(id), "_blank", "noopener");
+  else navigate(coinHref(id));
+}
 
 function SortHeader({
   label,
@@ -185,16 +198,22 @@ export function AllCoins() {
                   </tr>
                 ) : (
                   rows.map((c) => (
-                    <tr key={c.id} className="border-b border-line transition-colors hover:bg-panel">
+                    <tr
+                      key={c.id}
+                      onClick={(e) => openCoin(e, c.id)}
+                      onAuxClick={(e) => e.button === 1 && openCoin(e, c.id)}
+                      className="cursor-pointer border-b border-line transition-colors hover:bg-panel"
+                    >
                       <td className={cn(cell, "text-mist tabular-nums")}>{c.rank ?? "—"}</td>
                       <th scope="row" className={cn(cell, "font-normal")}>
-                        <span className="flex items-center gap-3">
+                        {/* The real link, for keyboard, screen readers and "open in new tab"; the row's click handler covers the rest of the row. */}
+                        <a href={coinHref(c.id)} onClick={linkClick} className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-azure">
                           <img src={c.image} alt="" width={28} height={28} loading="lazy" className="size-7 shrink-0 rounded-full bg-line" />
                           <span className="min-w-0">
                             <span className="block font-bold">{c.symbol}</span>
                             <span className="block truncate text-sm text-mist sm:max-w-56">{c.name}</span>
                           </span>
-                        </span>
+                        </a>
                       </th>
                       <td className={cn(cell, "text-right font-semibold whitespace-nowrap tabular-nums")}>
                         {formatUsd(c.price)}

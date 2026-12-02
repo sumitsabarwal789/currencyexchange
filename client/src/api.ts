@@ -74,12 +74,52 @@ export interface MarketsResponse {
 
 export type ChartRange = "1d" | "7d" | "30d" | "1y";
 
-export interface ChartResponse {
-  symbol: string;
-  name: string;
+export interface ChartData {
   range: ChartRange;
   /** [unix ms, price in USD], oldest first. */
   points: [number, number][];
+  stale: boolean;
+}
+
+export interface ChartResponse extends ChartData {
+  symbol: string;
+  name: string;
+}
+
+/** Everything a coin's detail page shows. Prices in US dollars; null where CoinGecko has no figure. */
+export interface CoinDetail {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string;
+  rank: number | null;
+  categories: string[];
+  /** Plain text; paragraphs separated by blank lines. */
+  description: string;
+  genesisDate: string | null;
+  links: { homepage: string | null; explorer: string | null; whitepaper: string | null };
+  price: number;
+  change24h: number | null;
+  change7d: number | null;
+  change30d: number | null;
+  change1y: number | null;
+  high24h: number | null;
+  low24h: number | null;
+  marketCap: number | null;
+  fullyDilutedValuation: number | null;
+  volume24h: number | null;
+  circulatingSupply: number | null;
+  totalSupply: number | null;
+  maxSupply: number | null;
+  ath: number | null;
+  athChange: number | null;
+  athDate: string | null;
+  atl: number | null;
+  atlChange: number | null;
+  atlDate: string | null;
+  fetchedAt: string;
+  /** True when CoinGecko was busy and only the top-100 list's figures (price, changes, cap, volume) are filled in. */
+  partial: boolean;
   stale: boolean;
 }
 
@@ -111,6 +151,10 @@ export const marketsApi = {
   all: () => request<AllCoinsResponse>("/markets/all"),
   chart: (symbol: string, range: ChartRange) =>
     request<ChartResponse>(`/markets/${encodeURIComponent(symbol)}/chart?range=${range}`),
+  /** By CoinGecko id, e.g. "bitcoin". */
+  coin: (id: string) => request<CoinDetail>(`/markets/coins/${encodeURIComponent(id)}`),
+  coinChart: (id: string, range: ChartRange) =>
+    request<ChartData>(`/markets/coins/${encodeURIComponent(id)}/chart?range=${range}`),
 };
 
 export const authApi = {

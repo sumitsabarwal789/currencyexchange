@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { AuthProvider } from "./auth";
 import { Account } from "./components/Account";
 import { AllCoins } from "./components/AllCoins";
+import { CoinDetail } from "./components/CoinDetail";
 import { Dashboard } from "./components/Dashboard";
 import { Faq } from "./components/Faq";
 import { Footer } from "./components/Footer";
@@ -19,11 +20,21 @@ import type { Pair } from "./types";
 
 export default function App() {
   const path = usePath();
+  // /coins/<CoinGecko id>, e.g. /coins/bitcoin
+  const coinId = /^\/coins\/([^/]+)\/?$/.exec(path)?.[1];
   return (
     <AuthProvider>
       <MarketsProvider>
         <MotionConfig reducedMotion="user">
-          {path === "/dashboard" ? <Dashboard /> : path === "/coins" ? <AllCoins /> : <Landing />}
+          {path === "/dashboard" ? (
+            <Dashboard />
+          ) : path === "/coins" ? (
+            <AllCoins />
+          ) : coinId ? (
+            <CoinDetail id={coinId} />
+          ) : (
+            <Landing />
+          )}
         </MotionConfig>
       </MarketsProvider>
     </AuthProvider>

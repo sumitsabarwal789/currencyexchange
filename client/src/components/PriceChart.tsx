@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { marketsApi, type ChartRange, type ChartResponse } from "@/api";
+import { marketsApi, type ChartData, type ChartRange } from "@/api";
 import { coinList, formatChange, formatUsd } from "@/data";
 import { cn } from "@/lib/utils";
 import { useMarkets } from "@/markets";
@@ -15,7 +15,7 @@ const M = { top: 16, right: 16, bottom: 32, left: 64 };
 const CLIENT_TTL_MS = 60_000;
 
 // Shared across chart instances so switching back to a range is instant.
-const chartCache = new Map<string, { at: number; data: ChartResponse }>();
+const chartCache = new Map<string, { at: number; data: ChartData }>();
 
 /* ---------- scales and ticks ---------- */
 
@@ -92,17 +92,18 @@ function pointLabel(t: number, range: ChartRange) {
 
 /* ---------- component ---------- */
 
-interface Props {
-  symbol: string;
-  onSymbolChange: (symbol: string) => void;
-  className?: string;
-}
+type Props = { className?: string } & (
+  /** One of our six listed coins, with a picker to switch between them. */
+  | { symbol: string; onSymbolChange: (symbol: string) => void; coin?: undefined }
+  /** Any coin by CoinGecko id (the coin detail page); no picker. */
+  | { coin: { id: string; name: string; price: number }; symbol?: undefined; onSymbolChange?: undefined }
+);
 
-export function PriceChart({ symbol, onSymbolChange, className }: Props) {
+export function PriceChart({ symbol, onSymbolChange, coin, className }: Props) {
   const { coins } = useMarkets();
   const [rangeLabel, setRangeLabel] = useState<RangeLabel>("24H");
   const range = rangeOf[rangeLabel];
-  const [data, setData] = useState<ChartResponse | null>(null);
+  const [data, setData] = useState<ChartData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -119,8 +120,9 @@ export function PriceChart({ symbol, onSymbolChange, className }: Props) {
     return () => ro.disconnect();
   }, []);
 
+  const coinId = coin?.id;
   useEffect(() => {
-    const key = `${symbol}:${range}`;
+    const key = coinId ? `id:${coinId}:${range}` : `${symbol}:${range}`;
     const hit = chartCache.get(key);
     if (hit && Date.now() - hit.at < CLIENT_TTL_MS) {
       setData(hit.data);
@@ -131,8 +133,7 @@ export function PriceChart({ symbol, onSymbolChange, className }: Props) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    marketsApi
-      .chart(symbol, range)
+    (coinId ? marketsApi.coinChart(coinId, range) : marketsApi.chart(symbol!, range))
       .then((res) => {
         if (cancelled) return;
         chartCache.set(key, { at: Date.now(), data: res });
@@ -143,12 +144,12 @@ export function PriceChart({ symbol, onSymbolChange, className }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [symbol, range, reload]);
+  }, [coinId, symbol, range, reload]);
 
   useEffect(() => setActive(null), [data]);
 
-  const coinName = coinList.find((c) => c.symbol === symbol)?.name ?? symbol;
-  const live = coins.find((c) => c.symbol === symbol);
+  const coinName = coin?.name ?? coinList.find((c) => c.symbol === symbol)?.name ?? symbol;
+  const live = coin ?? coins.find((c) => c.symbol === symbol);
 
   const geo = useMemo(() => {
     const points = data?.points ?? [];
@@ -223,19 +224,23 @@ export function PriceChart({ symbol, onSymbolChange, className }: Props) {
     <section aria-labelledby={ids.title} className={cn("rounded-2xl border border-line bg-panel p-5 lg:p-6", className)}>
       {/* Filters: one row above the chart. */}
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor={ids.coin} className="sr-only">Coin</label>
-        <select
-          id={ids.coin}
-          value={symbol}
-          onChange={(e) => onSymbolChange(e.target.value)}
-          className="h-11 rounded-lg border border-line bg-ink px-3 font-bold"
-        >
-          {coinList.map((c) => (
-            <option key={c.symbol} value={c.symbol}>
-              {c.symbol} · {c.name}
-            </option>
-          ))}
-        </select>
+        {onSymbolChange && (
+          <>
+            <label htmlFor={ids.coin} className="sr-only">Coin</label>
+            <select
+              id={ids.coin}
+              value={symbol}
+              onChange={(e) => onSymbolChange(e.target.value)}
+              className="h-11 rounded-lg border border-line bg-ink px-3 font-bold"
+            >
+              {coinList.map((c) => (
+                <option key={c.symbol} value={c.symbol}>
+                  {c.symbol} · {c.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         <Segments label="Time range" options={rangeLabels} value={rangeLabel} onChange={setRangeLabel} />
       </div>
 
