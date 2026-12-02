@@ -2,6 +2,7 @@ import { MotionConfig } from "motion/react";
 import { useRef, useState } from "react";
 import { AuthProvider } from "./auth";
 import { Account } from "./components/Account";
+import { AllCoins } from "./components/AllCoins";
 import { Dashboard } from "./components/Dashboard";
 import { Faq } from "./components/Faq";
 import { Footer } from "./components/Footer";
@@ -21,7 +22,9 @@ export default function App() {
   return (
     <AuthProvider>
       <MarketsProvider>
-        <MotionConfig reducedMotion="user">{path === "/dashboard" ? <Dashboard /> : <Landing />}</MotionConfig>
+        <MotionConfig reducedMotion="user">
+          {path === "/dashboard" ? <Dashboard /> : path === "/coins" ? <AllCoins /> : <Landing />}
+        </MotionConfig>
       </MarketsProvider>
     </AuthProvider>
   );

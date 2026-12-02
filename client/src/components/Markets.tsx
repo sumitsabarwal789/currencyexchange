@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatChange, formatUsd } from "@/data";
 import { cn } from "@/lib/utils";
 import { useMarkets, useUpdatedLabel } from "@/markets";
+import { linkClick } from "@/router";
 import type { Coin } from "@/types";
 import { PriceChart } from "./PriceChart";
 import { Segments } from "./Segments";
@@ -58,7 +59,12 @@ export function Markets({ onConvert }: { onConvert: (symbol: string) => void }) 
         <PriceChart symbol={chartSymbol} onSymbolChange={setChartSymbol} className="mb-12" />
 
         <div className="mb-6 flex flex-wrap items-end justify-between gap-6">
-          <h3 className="text-2xl font-bold">All coins</h3>
+          <h3 className="text-2xl font-bold">
+            <a href="/coins" onClick={linkClick} className="group inline-flex items-center gap-2 hover:text-azure">
+              All coins
+              <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+            </a>
+          </h3>
           <Segments label="Filter markets" options={filterNames} value={filter} onChange={setFilter} />
         </div>
 
@@ -116,6 +122,14 @@ export function Markets({ onConvert }: { onConvert: (symbol: string) => void }) 
             )}
           </tbody>
         </table>
+
+        <a
+          href="/coins"
+          onClick={linkClick}
+          className="mt-8 inline-flex min-h-12 items-center justify-center rounded-xl border border-azure px-6 font-bold text-azure transition-colors hover:bg-azure hover:text-ink"
+        >
+          View all coins
+        </a>
       </div>
     </section>
   );

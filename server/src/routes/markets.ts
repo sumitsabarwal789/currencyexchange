@@ -1,5 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
-import { getChart, getMarkets, MarketUnavailableError, RANGES, type Range } from "../lib/market";
+import { getAllCoins, getChart, getMarkets, MarketUnavailableError, RANGES, type Range } from "../lib/market";
 
 const UNAVAILABLE = "Live prices are unavailable right now. Try again in a minute.";
 
@@ -23,6 +23,15 @@ marketsRouter.get(
   handle(async (_req, res) => {
     res.set("Cache-Control", "public, max-age=30");
     res.json(await getMarkets());
+  })
+);
+
+/** The top 100 coins by market cap. Registered before "/:symbol/chart" so "all" isn't read as a symbol. */
+marketsRouter.get(
+  "/all",
+  handle(async (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(await getAllCoins());
   })
 );
 

@@ -164,6 +164,9 @@ export function Dashboard() {
                   })}
                 </tbody>
               </table>
+              <a href="/coins" onClick={linkClick} className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-azure hover:text-white">
+                View all coins <span aria-hidden="true">→</span>
+              </a>
             </section>
           </div>
 

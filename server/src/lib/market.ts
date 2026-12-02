@@ -115,6 +115,47 @@ export async function getMarkets() {
   return { ...value, stale };
 }
 
+interface CgMarketFull extends CgMarket {
+  symbol: string;
+  name: string;
+  image: string;
+  market_cap_rank: number | null;
+  price_change_percentage_7d_in_currency?: number | null;
+}
+
+const ALL_COINS_TTL_MS = 2 * 60_000;
+
+/** The top 100 coins by market cap, for the All coins page. */
+export async function getAllCoins() {
+  const { value, stale } = await cached("all-coins", ALL_COINS_TTL_MS, async () => {
+    const list = await getJson<CgMarketFull[]>(
+      "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=24h,7d"
+    );
+    if (!list.length) throw new MarketUnavailableError("CoinGecko returned no coins");
+    return {
+      coins: list.map((m) => {
+        const hourly = m.sparkline_in_7d?.price ?? [];
+        return {
+          id: m.id,
+          symbol: m.symbol.toUpperCase(),
+          name: m.name,
+          image: m.image,
+          rank: m.market_cap_rank,
+          price: m.current_price,
+          change24h: m.price_change_percentage_24h ?? null,
+          change7d: m.price_change_percentage_7d_in_currency ?? null,
+          marketCap: m.market_cap,
+          volume24h: m.total_volume,
+          // 168 hourly points is more than a 160px sparkline can show; every 4th keeps the shape.
+          sparkline7d: hourly.filter((_, i) => i % 4 === 0 || i === hourly.length - 1),
+        };
+      }),
+      fetchedAt: new Date().toISOString(),
+    };
+  });
+  return { ...value, stale };
+}
+
 /** Evenly thin a long series, always keeping the latest point. */
 function thin(points: [number, number][], max: number) {
   if (points.length <= max) return points;

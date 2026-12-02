@@ -83,8 +83,32 @@ export interface ChartResponse {
   stale: boolean;
 }
 
+/** One row of the All coins page (top 100 by market cap). */
+export interface ListedCoin {
+  /** CoinGecko id; unique, unlike symbols. */
+  id: string;
+  symbol: string;
+  name: string;
+  image: string;
+  rank: number | null;
+  price: number;
+  change24h: number | null;
+  change7d: number | null;
+  marketCap: number | null;
+  volume24h: number | null;
+  /** About every 4 hours over the last 7 days, oldest first. */
+  sparkline7d: number[];
+}
+
+export interface AllCoinsResponse {
+  coins: ListedCoin[];
+  fetchedAt: string;
+  stale: boolean;
+}
+
 export const marketsApi = {
   get: () => request<MarketsResponse>("/markets"),
+  all: () => request<AllCoinsResponse>("/markets/all"),
   chart: (symbol: string, range: ChartRange) =>
     request<ChartResponse>(`/markets/${encodeURIComponent(symbol)}/chart?range=${range}`),
 };
