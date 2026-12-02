@@ -1,4 +1,5 @@
 import { useAuth } from "@/auth";
+import { linkClick } from "@/router";
 
 const steps = [
   { name: "Create your account", text: "Sign up with your email and turn on two-factor sign-in." },
@@ -31,7 +32,7 @@ export function GetStarted() {
         {user ? (
           <div className="flex flex-wrap items-center justify-between gap-5">
             <p className="text-lg font-medium">You’re signed in as {user.email}.</p>
-            <a href="#convert" className={buttonClass}>Try the converter</a>
+            <a href="/dashboard" onClick={linkClick} className={buttonClass}>Go to your dashboard</a>
           </div>
         ) : (
           <button type="button" onClick={() => openAccount("signup")} className={buttonClass}>

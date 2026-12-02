@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, type OtpChallenge } from "@/api";
 import { useAuth, type AuthMode } from "@/auth";
 import { cn } from "@/lib/utils";
+import { linkClick } from "@/router";
 import { OtpStep } from "./OtpStep";
 
 const copy: Record<AuthMode, { title: string; intro: string; submit: string; pending: string }> = {
@@ -34,7 +35,7 @@ function EyeIcon({ crossed }: { crossed: boolean }) {
 }
 
 export function Account() {
-  const { user, loading, mode, setMode, signUp, signIn, requestSignOut } = useAuth();
+  const { user, loading, mode, setMode, signUp, signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
@@ -98,13 +99,13 @@ export function Account() {
               <p className="mt-2 text-sm text-mist">
                 Member since {new Date(user.createdAt).toLocaleDateString(undefined, { dateStyle: "long" })}
               </p>
-              <button
-                type="button"
-                onClick={() => requestSignOut()}
-                className="mt-6 min-h-12 w-full rounded-xl border border-line px-6 font-bold hover:bg-line"
+              <a
+                href="/dashboard"
+                onClick={linkClick}
+                className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xl bg-azure px-6 font-bold text-ink transition-colors hover:bg-white"
               >
-                Log out
-              </button>
+                Go to your dashboard
+              </a>
             </div>
           ) : activeChallenge ? (
             <OtpStep

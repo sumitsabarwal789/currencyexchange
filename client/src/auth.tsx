@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { authApi, type OtpChallenge, type User } from "./api";
 import { LogoutDialog } from "./components/LogoutDialog";
+import { navigate } from "./router";
 
 export type AuthMode = "signup" | "signin";
 
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await authApi.signOut();
     setUser(null);
     setMode("signin");
+    navigate("/");
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -62,7 +64,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       openAccount,
       signUp: async (email, password) => (await authApi.signUp(email, password)).otp,
       signIn: async (email, password) => (await authApi.signIn(email, password)).otp,
-      verifyOtp: async ({ email, purpose }, code) => setUser((await authApi.verifyOtp(email, purpose, code)).user),
+      verifyOtp: async ({ email, purpose }, code) => {
+        setUser((await authApi.verifyOtp(email, purpose, code)).user);
+        navigate("/dashboard");
+      },
       resendOtp: async ({ email, purpose }) => (await authApi.resendOtp(email, purpose)).otp,
       signOut,
       requestSignOut: () => setConfirmingLogout(true),

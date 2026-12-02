@@ -7,6 +7,8 @@ interface Props {
   pair: Pair;
   onPairChange: (pair: Pair) => void;
   amountRef: RefObject<HTMLInputElement>;
+  /** The landing page's sign-up prompt under the result. Off on the dashboard. */
+  showGetStarted?: boolean;
 }
 
 const fieldClass = "rounded-xl border border-line bg-ink px-4 py-3";
@@ -20,7 +22,7 @@ function actionLabel({ from, to }: Pair) {
   return `Get started with ${from} to ${to}`;
 }
 
-export function Converter({ pair, onPairChange, amountRef }: Props) {
+export function Converter({ pair, onPairChange, amountRef, showGetStarted = true }: Props) {
   const [amount, setAmount] = useState("1000");
   const { from, to } = pair;
   const rate = usdPrice(from) / usdPrice(to);
@@ -107,12 +109,14 @@ export function Converter({ pair, onPairChange, amountRef }: Props) {
         <p className="my-4 text-[0.9375rem] wrap-anywhere text-mist">
           1 {from} = {formatAmount(rate, to)} {to}, before fees
         </p>
-        <a
-          href={getStartedHref}
-          className="flex min-h-12 items-center justify-center rounded-xl bg-azure px-4 py-2 text-center font-bold text-ink transition-colors hover:bg-white"
-        >
-          {actionLabel(pair)}
-        </a>
+        {showGetStarted && (
+          <a
+            href={getStartedHref}
+            className="flex min-h-12 items-center justify-center rounded-xl bg-azure px-4 py-2 text-center font-bold text-ink transition-colors hover:bg-white"
+          >
+            {actionLabel(pair)}
+          </a>
+        )}
       </div>
     </div>
   );

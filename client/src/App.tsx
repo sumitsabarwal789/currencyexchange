@@ -2,6 +2,7 @@ import { MotionConfig } from "motion/react";
 import { useRef, useState } from "react";
 import { AuthProvider } from "./auth";
 import { Account } from "./components/Account";
+import { Dashboard } from "./components/Dashboard";
 import { Faq } from "./components/Faq";
 import { Footer } from "./components/Footer";
 import { GetStarted } from "./components/GetStarted";
@@ -11,9 +12,19 @@ import { Markets } from "./components/Markets";
 import { OrderTypes } from "./components/OrderTypes";
 import { Security } from "./components/Security";
 import { CASH } from "./data";
+import { usePath } from "./router";
 import type { Pair } from "./types";
 
 export default function App() {
+  const path = usePath();
+  return (
+    <AuthProvider>
+      <MotionConfig reducedMotion="user">{path === "/dashboard" ? <Dashboard /> : <Landing />}</MotionConfig>
+    </AuthProvider>
+  );
+}
+
+function Landing() {
   const [pair, setPair] = useState<Pair>({ from: CASH, to: "BTC" });
   const amountRef = useRef<HTMLInputElement>(null);
 
@@ -24,21 +35,19 @@ export default function App() {
   };
 
   return (
-    <AuthProvider>
-      <MotionConfig reducedMotion="user">
-        <a className="fixed top-3 left-3 z-50 -translate-y-24 rounded-lg bg-white px-4 py-3 text-ink focus:translate-y-0" href="#main">Skip to content</a>
-        <Header />
-        <main id="main" tabIndex={-1} className="outline-none">
-          <Hero pair={pair} onPairChange={setPair} amountRef={amountRef} />
-          <Markets onConvert={convertCoin} />
-          <OrderTypes />
-          <Security />
-          <GetStarted />
-          <Account />
-          <Faq />
-        </main>
-        <Footer />
-      </MotionConfig>
-    </AuthProvider>
+    <>
+      <a className="fixed top-3 left-3 z-50 -translate-y-24 rounded-lg bg-white px-4 py-3 text-ink focus:translate-y-0" href="#main">Skip to content</a>
+      <Header />
+      <main id="main" tabIndex={-1} className="outline-none">
+        <Hero pair={pair} onPairChange={setPair} amountRef={amountRef} />
+        <Markets onConvert={convertCoin} />
+        <OrderTypes />
+        <Security />
+        <GetStarted />
+        <Account />
+        <Faq />
+      </main>
+      <Footer />
+    </>
   );
 }

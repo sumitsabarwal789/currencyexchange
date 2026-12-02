@@ -15,7 +15,7 @@ const filters: Record<Filter, (coin: Coin) => boolean> = {
 
 const cell = "px-1.5 py-3.5 first:pl-0 last:pr-0 sm:px-4";
 
-function Sparkline({ coin }: { coin: Coin }) {
+export function Sparkline({ coin }: { coin: Coin }) {
   const last = coin.wiggle.length - 1;
   const values = coin.wiggle.map((offset, i) => offset + (coin.change * i) / last);
   const min = Math.min(...values);

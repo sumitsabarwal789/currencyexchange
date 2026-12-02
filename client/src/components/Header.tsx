@@ -11,10 +11,11 @@ import {
 } from "@/components/ui/resizable-navbar";
 import { useAuth } from "@/auth";
 import { navLinks } from "@/data";
+import { linkClick } from "@/router";
 import { Logo } from "./Logo";
 
 export function Header() {
-  const { user, openAccount, requestSignOut } = useAuth();
+  const { user, openAccount } = useAuth();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -36,8 +37,8 @@ export function Header() {
         <NavItems items={navLinks} className="text-base" />
         <div className="relative z-20 flex items-center gap-2">
           {user ? (
-            <NavbarButton as="button" type="button" onClick={() => requestSignOut()} variant="secondary" className="rounded-full px-4 py-2.5 text-base">
-              Log out
+            <NavbarButton href="/dashboard" onClick={linkClick} className="rounded-full bg-azure px-5 py-2.5 text-base text-ink hover:bg-white">
+              Dashboard
             </NavbarButton>
           ) : (
             <>
@@ -70,12 +71,11 @@ export function Header() {
             <>
               <p className="mt-3 w-full px-3 text-sm break-all text-mist">Signed in as {user.email}</p>
               <NavbarButton
-                as="button"
-                type="button"
-                onClick={() => { close(); requestSignOut(); }}
-                className="mt-2 w-full rounded-lg border border-line bg-transparent py-3 text-base text-white"
+                href="/dashboard"
+                onClick={(event: React.MouseEvent<HTMLAnchorElement>) => { close(); linkClick(event); }}
+                className="mt-2 w-full rounded-lg bg-azure py-3 text-base text-ink"
               >
-                Log out
+                Dashboard
               </NavbarButton>
             </>
           ) : (

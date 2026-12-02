@@ -15,7 +15,10 @@ export function createApp() {
 
   // In production the same container serves the built React app.
   if (process.env.NODE_ENV === "production") {
-    app.use(express.static(path.join(__dirname, "..", "public")));
+    const publicDir = path.join(__dirname, "..", "public");
+    app.use(express.static(publicDir));
+    // Client-side pages such as /dashboard: serve the app and let React pick the page.
+    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(publicDir, "index.html")));
   }
 
   app.use(errorHandler);
