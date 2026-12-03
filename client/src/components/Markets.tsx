@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatChange, formatUsd } from "@/data";
 import { cn } from "@/lib/utils";
 import { useMarkets, useUpdatedLabel } from "@/markets";
-import { linkClick } from "@/router";
+import { coinHref, linkClick, openCoin } from "@/router";
 import type { Coin } from "@/types";
 import { PriceChart } from "./PriceChart";
 import { Segments } from "./Segments";
@@ -91,10 +91,22 @@ export function Markets({ onConvert }: { onConvert: (symbol: string) => void }) 
               rows.map((coin) => {
                 const trend = coin.change24h < 0 ? "text-flare" : "text-gain";
                 return (
-                  <tr key={coin.symbol} className="border-b border-line transition-colors hover:bg-panel">
+                  <tr
+                    key={coin.symbol}
+                    onClick={(e) => openCoin(e, coin.id)}
+                    onAuxClick={(e) => e.button === 1 && openCoin(e, coin.id)}
+                    className="cursor-pointer border-b border-line transition-colors hover:bg-panel"
+                  >
                     <th scope="row" className={cell}>
-                      <span className="display block text-lg sm:inline-block sm:min-w-22">{coin.symbol}</span>{" "}
-                      <span className="font-medium text-mist">{coin.name}</span>
+                      {/* The real link, for keyboard, screen readers and "open in new tab"; the row's click handler covers the rest of the row. */}
+                      <a
+                        href={coinHref(coin.id)}
+                        onClick={linkClick}
+                        className="rounded-lg hover:text-azure focus-visible:outline-2 focus-visible:outline-azure"
+                      >
+                        <span className="display block text-lg sm:inline-block sm:min-w-22">{coin.symbol}</span>{" "}
+                        <span className="font-medium text-mist">{coin.name}</span>
+                      </a>
                     </th>
                     <td className={cn(cell, "text-right font-semibold whitespace-nowrap tabular-nums")}>
                       {formatUsd(coin.price)}

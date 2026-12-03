@@ -1,8 +1,8 @@
-import { useEffect, useId, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { ApiError, marketsApi, type AllCoinsResponse, type ListedCoin } from "@/api";
 import { formatChange, formatUsd, formatUsdCompact } from "@/data";
 import { cn } from "@/lib/utils";
-import { linkClick, navigate } from "@/router";
+import { coinHref, linkClick, openCoin } from "@/router";
 import { Sparkline } from "./Markets";
 import { Segments } from "./Segments";
 import { SiteHeader } from "./SiteHeader";
@@ -24,18 +24,6 @@ const cell = "px-2 py-3 first:pl-0 last:pr-0 sm:px-3";
 const trendClass = (v: number | null) => (v === null ? "text-mist" : v < 0 ? "text-flare" : "text-gain");
 const change = (v: number | null) => (v === null ? "—" : formatChange(v));
 const compact = (v: number | null) => (v === null ? "—" : formatUsdCompact(v));
-
-const coinHref = (id: string) => `/coins/${encodeURIComponent(id)}`;
-
-/** A click anywhere on a row opens that coin; Ctrl/Cmd-click or middle-click opens it in a new tab. */
-function openCoin(event: MouseEvent<HTMLTableRowElement>, id: string) {
-  // The coin link handles its own clicks; don't navigate twice.
-  if ((event.target as HTMLElement).closest("a")) return;
-  // Leave text selection alone, so people can still copy a price.
-  if (window.getSelection()?.toString()) return;
-  if (event.metaKey || event.ctrlKey || event.button === 1) window.open(coinHref(id), "_blank", "noopener");
-  else navigate(coinHref(id));
-}
 
 function SortHeader({
   label,

@@ -1,5 +1,7 @@
 /** A coin's live market data, in US dollars (from /api/markets). */
 export interface Coin {
+  /** CoinGecko id, for the coin's page (/coins/:id). */
+  id: string;
   symbol: string;
   name: string;
   price: number;

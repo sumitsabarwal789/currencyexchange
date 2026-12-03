@@ -119,6 +119,7 @@ export async function getMarkets() {
       const hourly = m.sparkline_in_7d?.price ?? [];
       return [
         {
+          id: c.id,
           symbol: c.symbol,
           name: c.name,
           price: m.current_price,

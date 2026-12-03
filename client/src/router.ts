@@ -29,3 +29,19 @@ export function linkClick(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
   navigate(event.currentTarget.getAttribute("href") ?? "/");
 }
+
+/** The page for a coin, by CoinGecko id, e.g. /coins/bitcoin. */
+export const coinHref = (id: string) => `/coins/${encodeURIComponent(id)}`;
+
+/**
+ * For a table row that opens a coin: a click anywhere on the row opens it; Ctrl/Cmd-click or
+ * middle-click opens it in a new tab. Use on onClick and onAuxClick (middle button only).
+ * Clicks on links and buttons inside the row are left to them.
+ */
+export function openCoin(event: MouseEvent<HTMLElement>, id: string) {
+  if ((event.target as HTMLElement).closest("a, button")) return;
+  // Leave text selection alone, so people can still copy a price.
+  if (window.getSelection()?.toString()) return;
+  if (event.metaKey || event.ctrlKey || event.button === 1) window.open(coinHref(id), "_blank", "noopener");
+  else navigate(coinHref(id));
+}
