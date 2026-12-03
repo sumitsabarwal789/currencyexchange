@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { linkClick } from "@/router";
 import { PriceChart } from "./PriceChart";
 import { SiteHeader } from "./SiteHeader";
+import { TradePanel } from "./TradePanel";
 
 const REFRESH_MS = 2 * 60_000;
 
@@ -150,33 +151,39 @@ export function CoinDetail({ id }: { id: string }) {
             <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <PriceChart key={coin.id} coin={{ id: coin.id, name: coin.name, price: coin.price }} />
 
-              {/* Market details */}
-              <section aria-labelledby="coin-stats">
-                <h2 id="coin-stats" className="text-xl font-bold">Market details</h2>
-                <dl className="mt-2">
-                  <Stat label="Market cap">{compact(coin.marketCap)}</Stat>
-                  <Stat label="Fully diluted value">{compact(coin.fullyDilutedValuation)}</Stat>
-                  <Stat label="Volume (24h)">{compact(coin.volume24h)}</Stat>
-                  <Stat label="24h range">
-                    {usd(coin.low24h)} – {usd(coin.high24h)}
-                  </Stat>
-                  <Stat label="Circulating supply">{supply(coin.circulatingSupply, coin.symbol)}</Stat>
-                  <Stat label="Total supply">{supply(coin.totalSupply, coin.symbol)}</Stat>
-                  <Stat label="Max supply">{coin.maxSupply === null && !coin.partial ? "No limit" : supply(coin.maxSupply, coin.symbol)}</Stat>
-                  <Stat
-                    label="All-time high"
-                    note={coin.athChange !== null && <><span className={trendClass(coin.athChange)}>{formatChange(coin.athChange)}</span> from high{date(coin.athDate) && ` · ${date(coin.athDate)}`}</>}
-                  >
-                    {usd(coin.ath)}
-                  </Stat>
-                  <Stat
-                    label="All-time low"
-                    note={coin.atlChange !== null && <><span className={trendClass(coin.atlChange)}>{formatChange(coin.atlChange)}</span> from low{date(coin.atlDate) && ` · ${date(coin.atlDate)}`}</>}
-                  >
-                    {usd(coin.atl)}
-                  </Stat>
-                </dl>
-              </section>
+              <div className="grid content-start gap-8">
+                <TradePanel
+                  coin={{ id: coin.id, symbol: coin.symbol, name: coin.name, price: coin.price }}
+                  onRefreshPrice={() => setReload((n) => n + 1)}
+                />
+                {/* Market details */}
+                <section aria-labelledby="coin-stats">
+                  <h2 id="coin-stats" className="text-xl font-bold">Market details</h2>
+                  <dl className="mt-2">
+                    <Stat label="Market cap">{compact(coin.marketCap)}</Stat>
+                    <Stat label="Fully diluted value">{compact(coin.fullyDilutedValuation)}</Stat>
+                    <Stat label="Volume (24h)">{compact(coin.volume24h)}</Stat>
+                    <Stat label="24h range">
+                      {usd(coin.low24h)} – {usd(coin.high24h)}
+                    </Stat>
+                    <Stat label="Circulating supply">{supply(coin.circulatingSupply, coin.symbol)}</Stat>
+                    <Stat label="Total supply">{supply(coin.totalSupply, coin.symbol)}</Stat>
+                    <Stat label="Max supply">{coin.maxSupply === null && !coin.partial ? "No limit" : supply(coin.maxSupply, coin.symbol)}</Stat>
+                    <Stat
+                      label="All-time high"
+                      note={coin.athChange !== null && <><span className={trendClass(coin.athChange)}>{formatChange(coin.athChange)}</span> from high{date(coin.athDate) && ` · ${date(coin.athDate)}`}</>}
+                    >
+                      {usd(coin.ath)}
+                    </Stat>
+                    <Stat
+                      label="All-time low"
+                      note={coin.atlChange !== null && <><span className={trendClass(coin.atlChange)}>{formatChange(coin.atlChange)}</span> from low{date(coin.atlDate) && ` · ${date(coin.atlDate)}`}</>}
+                    >
+                      {usd(coin.atl)}
+                    </Stat>
+                  </dl>
+                </section>
+              </div>
             </div>
 
             {/* Price change over standard periods */}

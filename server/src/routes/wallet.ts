@@ -1,33 +1,12 @@
-import { Router, type NextFunction, type Request, type Response } from "express";
+import { Router, type Request, type Response } from "express";
 import type { Types } from "mongoose";
 import { z } from "zod";
+import { dollarsToCents, userId, wrap } from "../lib/money";
 import { requireUser } from "../middleware/requireUser";
 import { Transaction } from "../models/Transaction";
 import { User } from "../models/User";
 
-const MIN_CENTS = 100; // $1.00
-const MAX_CENTS = 1_000_000; // $10,000.00 per transaction
-
-// Sent as a string ("25" or "25.50") so it can be checked for at most 2 decimal places without float errors.
-const amountSchema = z.object({
-  amount: z
-    .string({ required_error: "Enter an amount.", invalid_type_error: "Enter an amount." })
-    .trim()
-    .regex(/^\d{1,7}(\.\d{1,2})?$/, "Enter an amount in dollars and cents, like 25 or 25.50.")
-    .transform((value) => {
-      const [dollars, cents = ""] = value.split(".");
-      return Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
-    })
-    .refine((cents) => cents >= MIN_CENTS, "The minimum is $1.00.")
-    .refine((cents) => cents <= MAX_CENTS, "The maximum is $10,000.00 at a time."),
-});
-
-type Handler = (req: Request, res: Response) => Promise<unknown>;
-const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => {
-  fn(req, res).catch(next);
-};
-
-const userId = (res: Response) => res.locals.user._id as Types.ObjectId;
+const amountSchema = z.object({ amount: dollarsToCents });
 
 async function summary(id: Types.ObjectId, balanceCents: number) {
   const transactions = await Transaction.find({ user: id }).sort({ createdAt: -1 }).limit(10).lean();
@@ -39,6 +18,7 @@ async function summary(id: Types.ObjectId, balanceCents: number) {
       amountCents: t.amountCents,
       balanceAfterCents: t.balanceAfterCents,
       createdAt: t.createdAt,
+      ...(t.coinId ? { coinId: t.coinId, symbol: t.symbol, quantity: t.quantity, priceUsd: t.priceUsd } : {}),
     })),
   };
 }

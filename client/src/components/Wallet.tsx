@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { ApiError, walletApi, type WalletSummary } from "@/api";
-import { formatUsd } from "@/data";
+import { ApiError, walletApi, type WalletSummary, type WalletTransaction } from "@/api";
+import { formatAmount, formatUsd } from "@/data";
 import { cn } from "@/lib/utils";
 import { Segments } from "./Segments";
 
@@ -13,7 +13,23 @@ const money = (cents: number) => formatUsd(cents / 100);
 const dateTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-export function Wallet() {
+/** What a row in Recent activity says, and whether cash came in. */
+function describe(t: WalletTransaction): { title: string; cashIn: boolean } {
+  const coins = t.symbol && t.quantity !== undefined ? `${formatAmount(t.quantity, t.symbol)} ${t.symbol}` : "coins";
+  switch (t.type) {
+    case "deposit":
+      return { title: "Added money", cashIn: true };
+    case "withdrawal":
+      return { title: "Withdrew money", cashIn: false };
+    case "buy":
+      return { title: `Bought ${coins}`, cashIn: false };
+    case "sell":
+      return { title: `Sold ${coins}`, cashIn: true };
+  }
+}
+
+/** `onChange` is called after a deposit or withdrawal changes the balance. */
+export function Wallet({ onChange }: { onChange?: () => void } = {}) {
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [action, setAction] = useState<Action>("Add money");
@@ -55,6 +71,7 @@ export function Wallet() {
       const next = await (isDeposit ? walletApi.deposit : walletApi.withdraw)(amount);
       const done = next.transactions[0];
       setWallet(next);
+      onChange?.();
       setAmount("");
       setNotice(
         isDeposit
@@ -166,16 +183,19 @@ export function Wallet() {
 
           <h3 className="mt-8 font-bold">Recent activity</h3>
           {wallet && wallet.transactions.length === 0 ? (
-            <p className="mt-2 text-mist">No deposits or withdrawals yet.</p>
+            <p className="mt-2 text-mist">No activity yet.</p>
           ) : (
             <ul className="mt-2">
               {wallet?.transactions.map((t) => {
-                const isIn = t.type === "deposit";
+                const { title, cashIn: isIn } = describe(t);
                 return (
                   <li key={t.id} className="flex items-center justify-between gap-4 border-b border-line py-3 last:border-b-0">
                     <div className="min-w-0">
-                      <p className="font-semibold">{isIn ? "Added money" : "Withdrew money"}</p>
-                      <p className="text-sm text-mist">{dateTime(t.createdAt)}</p>
+                      <p className="font-semibold">{title}</p>
+                      <p className="text-sm text-mist">
+                        {dateTime(t.createdAt)}
+                        {t.priceUsd !== undefined && ` · at ${formatUsd(t.priceUsd)}`}
+                      </p>
                     </div>
                     <div className="text-right tabular-nums">
                       <p className={cn("font-bold", isIn ? "text-gain" : "text-white")}>

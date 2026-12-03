@@ -8,6 +8,7 @@ import type { Pair } from "@/types";
 import { Converter } from "./Converter";
 import { Logo } from "./Logo";
 import { Sparkline, useMarketRows } from "./Markets";
+import { Portfolio } from "./Portfolio";
 import { PriceChart } from "./PriceChart";
 import { Wallet } from "./Wallet";
 
@@ -28,6 +29,7 @@ export function Dashboard() {
   const [pair, setPair] = useState<Pair>({ from: CASH, to: "BTC" });
   const amountRef = useRef<HTMLInputElement>(null);
   const [chartSymbol, setChartSymbol] = useState("BTC");
+  const [walletVersion, setWalletVersion] = useState(0);
   const { rows, status } = useMarketRows();
   const updated = useUpdatedLabel();
 
@@ -96,7 +98,8 @@ export function Dashboard() {
 
         <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="grid gap-6">
-            <Wallet />
+            <Portfolio refreshKey={walletVersion} />
+            <Wallet onChange={() => setWalletVersion((n) => n + 1)} />
             <div id="price-chart" className="scroll-mt-6">
               <PriceChart symbol={chartSymbol} onSymbolChange={setChartSymbol} />
             </div>

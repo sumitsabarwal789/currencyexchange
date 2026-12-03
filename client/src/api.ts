@@ -46,10 +46,16 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 
 export interface WalletTransaction {
   id: string;
-  type: "deposit" | "withdrawal";
+  type: "deposit" | "withdrawal" | "buy" | "sell";
+  /** Cash moved: paid for a buy, received for a sell. */
   amountCents: number;
   balanceAfterCents: number;
   createdAt: string;
+  /** Buys and sells only. */
+  coinId?: string;
+  symbol?: string;
+  quantity?: number;
+  priceUsd?: number;
 }
 
 export interface WalletSummary {
@@ -63,6 +69,54 @@ export const walletApi = {
   /** `amount` is in dollars as typed, e.g. "25" or "25.50". */
   deposit: (amount: string) => request<WalletSummary>("/wallet/deposit", { amount }),
   withdraw: (amount: string) => request<WalletSummary>("/wallet/withdraw", { amount }),
+};
+
+/** One coin the user owns, valued now. `price`, `valueCents` and P/L are null if no live price is available. */
+export interface PortfolioHolding {
+  coinId: string;
+  symbol: string;
+  name: string;
+  image: string;
+  quantity: number;
+  /** What the current quantity cost in total. */
+  costCents: number;
+  avgPrice: number;
+  price: number | null;
+  valueCents: number | null;
+  pnlCents: number | null;
+  pnlPercent: number | null;
+}
+
+export interface Portfolio {
+  /** Wallet cash. */
+  balanceCents: number;
+  holdings: PortfolioHolding[];
+  totals: {
+    valueCents: number;
+    costCents: number;
+    pnlCents: number;
+    pnlPercent: number | null;
+    netWorthCents: number;
+    pricesMissing: boolean;
+  };
+}
+
+export interface TradeResult {
+  transaction: WalletTransaction;
+  portfolio: Portfolio;
+}
+
+export const portfolioApi = {
+  get: () => request<Portfolio>("/portfolio"),
+  /** `amount` is dollars of wallet cash to spend, e.g. "25.50". `expectedPrice` is the price the user saw. */
+  buy: (coinId: string, amount: string, expectedPrice: number) =>
+    request<TradeResult>("/portfolio/buy", { coinId, amount, expectedPrice }),
+  /** Sell `quantity` coins (as typed), or everything with "all". */
+  sell: (coinId: string, quantity: string | "all", expectedPrice: number) =>
+    request<TradeResult>(
+      "/portfolio/sell",
+      quantity === "all" ? { coinId, all: true, expectedPrice } : { coinId, quantity, expectedPrice }
+    ),
 };
 
 export interface MarketsResponse {

@@ -401,3 +401,58 @@ export async function getCoin(id: string) {
     };
   }
 }
+
+/** Prices older than this aren't traded on; the trade is refused rather than filled at an old price. */
+const MAX_TRADE_PRICE_AGE_MS = 5 * 60_000;
+
+export interface TradePrice {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string;
+  price: number;
+}
+
+/**
+ * The price a trade fills at, from our own cache, never from the client.
+ * Throws CoinNotFoundError for an unknown id, MarketUnavailableError if no fresh price is available.
+ */
+export async function getTradePrice(id: string): Promise<TradePrice> {
+  const fresh = (fetchedAt: string, stale: boolean) => !stale && Date.now() - Date.parse(fetchedAt) < MAX_TRADE_PRICE_AGE_MS;
+
+  try {
+    const all = await getAllCoins();
+    const c = all.coins.find((x) => x.id === id);
+    if (c && fresh(all.fetchedAt, all.stale) && c.price > 0) {
+      return { id: c.id, symbol: c.symbol, name: c.name, image: c.image, price: c.price };
+    }
+  } catch (err) {
+    if (!(err instanceof MarketUnavailableError)) throw err;
+  }
+
+  // Not in the top 100 (or the list is stale): ask for the coin itself.
+  const c = await getCoinFull(id);
+  if (!fresh(c.fetchedAt, c.stale) || !(c.price > 0)) throw new MarketUnavailableError(`No fresh price for ${id}`);
+  return { id: c.id, symbol: c.symbol, name: c.name, image: c.image, price: c.price };
+}
+
+/** Current prices for a set of coin ids, for valuing a portfolio. Missing or failed ids are left out. Never throws. */
+export async function getPrices(ids: string[]): Promise<Map<string, number>> {
+  const prices = new Map<string, number>();
+  try {
+    const all = await getAllCoins();
+    for (const c of all.coins) if (ids.includes(c.id)) prices.set(c.id, c.price);
+  } catch {
+    // fall through to per-coin lookups
+  }
+  await Promise.all(
+    ids
+      .filter((id) => !prices.has(id))
+      .map((id) =>
+        getCoin(id)
+          .then((c) => prices.set(id, c.price))
+          .catch(() => undefined)
+      )
+  );
+  return prices;
+}
