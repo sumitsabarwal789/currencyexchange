@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { authApi, type OtpChallenge, type User } from "./api";
+import { authApi, type OtpChallenge, type ProfileInput, type User } from "./api";
 import { LogoutDialog } from "./components/LogoutDialog";
 import { navigate } from "./router";
 
@@ -22,6 +22,8 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   /** Ask the user to confirm, then log out. Use this for Log out buttons. */
   requestSignOut: () => void;
+  /** Save personal details (an empty string clears one). Rejects with ApiError on a bad value. */
+  updateProfile: (profile: ProfileInput) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -71,6 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendOtp: async ({ email, purpose }) => (await authApi.resendOtp(email, purpose)).otp,
       signOut,
       requestSignOut: () => setConfirmingLogout(true),
+      updateProfile: async (profile) => {
+        setUser((await authApi.updateProfile(profile)).user);
+      },
     }),
     [user, loading, mode, openAccount, signOut]
   );

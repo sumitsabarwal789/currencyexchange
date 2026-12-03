@@ -8,6 +8,7 @@ import type { Pair } from "@/types";
 import { Converter } from "./Converter";
 import { Logo } from "./Logo";
 import { Sparkline, useMarketRows } from "./Markets";
+import { PersonalDetails } from "./PersonalDetails";
 import { Portfolio } from "./Portfolio";
 import { PriceChart } from "./PriceChart";
 import { Wallet } from "./Wallet";
@@ -93,7 +94,7 @@ export function Dashboard() {
       </header>
 
       <main id="main" tabIndex={-1} className="wrap py-10 outline-none lg:py-14">
-        <h1 className="section-title">Welcome back</h1>
+        <h1 className="section-title">Welcome back{user.fullName && `, ${user.fullName.split(/\s+/)[0]}`}</h1>
         <p className="mt-2 text-lg break-all text-mist">Logged in as {user.email}</p>
 
         <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -192,6 +193,8 @@ export function Dashboard() {
                 <Detail term="Member since">{memberSince}</Detail>
               </dl>
             </section>
+
+            <PersonalDetails className={card} />
 
             <section aria-labelledby="logout-card-title" className={card}>
               <h2 id="logout-card-title" className="text-xl font-bold">Log out</h2>

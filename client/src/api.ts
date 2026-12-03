@@ -1,6 +1,33 @@
 import type { Coin } from "./types";
 
-export interface User {
+/** Personal details the user can edit. null when not given. */
+export interface Profile {
+  fullName: string | null;
+  phone: string | null;
+  /** "YYYY-MM-DD" */
+  dateOfBirth: string | null;
+  address: Address | null;
+}
+
+/** A postal address. Line 1, city, postal code and country are always filled in when there is one. */
+export interface Address {
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string | null;
+  postalCode: string;
+  country: string;
+}
+
+/** What the details form sends: every field as typed, "" for blank. A blank address clears it. */
+export interface ProfileInput {
+  fullName: string;
+  phone: string;
+  dateOfBirth: string;
+  address: Record<keyof Address, string>;
+}
+
+export interface User extends Profile {
   id: string;
   email: string;
   createdAt: string;
@@ -27,11 +54,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, body?: unknown): Promise<T> {
+async function request<T>(path: string, body?: unknown, method?: "PUT"): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
-      method: body === undefined ? "GET" : "POST",
+      method: method ?? (body === undefined ? "GET" : "POST"),
       credentials: "same-origin",
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -219,4 +246,6 @@ export const authApi = {
     request<{ user: User }>("/auth/verify-otp", { email, purpose, code }),
   resendOtp: (email: string, purpose: OtpPurpose) => request<{ otp: OtpChallenge }>("/auth/resend-otp", { email, purpose }),
   signOut: () => request<void>("/auth/logout", {}),
+  /** Saves every field; an empty string clears it. */
+  updateProfile: (profile: ProfileInput) => request<{ user: User }>("/auth/profile", profile, "PUT"),
 };
